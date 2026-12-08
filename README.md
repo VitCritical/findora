@@ -6,25 +6,46 @@ Instead of a passive CRUD board, **The Lost & Found Detective** uses three speci
 
 ## Architecture Highlights
 
-- **Frontend**: React + TypeScript + Tailwind CSS + Vite (Dark-first campus UI)
+- **Frontend**: React + TypeScript + Tailwind CSS v4 + Vite (Dark-first campus UI)
 - **Backend**: Python + FastAPI + LangGraph
 - **AI & Multimodal**: Google Gemini API (`google-genai`: `gemini-2.5-flash` + `gemini-embedding-001`)
 - **Database & Auth**: Supabase (PostgreSQL + `pgvector` + Supabase Auth + Supabase Storage + RLS)
 - **Observability**: LangSmith
 
-## Repository Structure
+## Local Development
 
-```text
-lost-found-detective/
-├── frontend/          # React + TypeScript + Vite + Tailwind UI
-├── backend/           # FastAPI + LangGraph multi-agent backend
-├── supabase/          # PostgreSQL + pgvector SQL migrations
-├── docs/              # Architecture, DB schema, agent design, and roadmap
-├── CURRENT_PROGRESS.md
-├── .env.example
-├── .gitignore
-└── README.md
+### 1. Environment Variables
+Copy `.env.example` to `.env` in the repository root and fill in your Supabase and Google AI Studio keys:
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET`
+- `GEMINI_API_KEY`, `ADMIN_EMAIL_ALLOWLIST`
+- `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL=http://localhost:8000`
+
+### 2. Database Setup
+Run `supabase/migrations/001_initial_schema.sql` in your Supabase SQL Editor.
+
+### 3. Run Backend
+```bash
+cd backend
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn app.main:app --reload --port 8000
 ```
+Run backend tests:
+```bash
+cd backend && .venv/bin/pytest -v
+```
+
+### 4. Run Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+## Deployment
+
+- **Backend (Render)**: Connect this repo using `render.yaml` (`rootDir: backend`). Set the secret env vars and `FRONTEND_ORIGIN` (your Vercel URL).
+- **Frontend (Vercel)**: Import this repo with `Root Directory: frontend`, build command `npm run build`, output directory `dist`. `frontend/vercel.json` handles SPA routing.
 
 ## Documentation Index
 
@@ -37,10 +58,3 @@ lost-found-detective/
 - [Security & Threat Model](docs/SECURITY.md)
 - [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md)
 - [Technical Decisions](docs/TECHNICAL_DECISIONS.md)
-
-## Hackathon Constraints
-
-- Single branch: `main`
-- Public GitHub repository < 10 MB
-- No `node_modules`, datasets, binaries, uploaded images, or secrets committed
-

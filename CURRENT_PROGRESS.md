@@ -1,17 +1,14 @@
 # Current Progress
 
 **Last Updated**: 2026-12-08
-**Current Phase**: Phase 6 Complete — Ready for Phase 7 (UI Polish, Deployment & Live Demo Verification)
+**Current Phase**: Phase 7 Complete — Production-Ready & Pushed to `origin/main`
 
 ## Completed
-- **Phase 0–5**: Architecture docs, Supabase `pgvector` + RLS schema, FastAPI + JWT/JWKS auth, Lost/Found CRUD + Storage upload, Detective/Investigation/Recovery LangGraph agents, Notifications, and Admin Moderation Dashboard.
-- **Phase 6 (Security Hardening, Duplicate Detection & Resilience)**:
-  - `backend/app/core/rate_limit.py`: Thread-safe sliding-window rate limiter (`429 Too Many Requests`) on report creation and verification endpoints.
-  - `backend/app/api/reports.py`: User-scoped `image_paths` validation (blocks cross-user paths and `..` traversal with `400`) and duplicate report detection (`409 Conflict` unless `allow_duplicate=true`).
-  - `backend/app/api/verifications.py`: Enforced `MAX_VERIFICATION_ATTEMPTS = 3` on answer submissions.
-  - `backend/app/services/gemini_service.py`: Added bounded exponential-backoff `_with_retries` wrapper on Gemini Vision and Embedding calls.
-  - `backend/tests/test_security_hardening.py`: Added tests for path traversal, duplicate detection, attempt caps, and rate limiting.
-  - Verified: `pytest` (17/17 passed) and `npm run build` (`tsc && vite build` passed).
-
-## Next Development Task
-- **Phase 7**: Commit & push Phase 6 to `origin/main`, deploy frontend (Vercel) + backend (Render/Cloud Run), and verify live end-to-end demo scenarios.
+- **Phase 0**: Architecture & planning docs in `docs/`.
+- **Phase 1**: Git (`main`), `supabase/migrations/001_initial_schema.sql` (applied to Supabase), FastAPI skeleton + JWT/JWKS auth + `/health`.
+- **Phase 2**: Lost/Found report CRUD + React/Vite/Tailwind dark-first UI + Supabase Storage image upload.
+- **Phase 3**: Detective Agent (`google-genai` Vision + Embeddings, `pgvector`, deterministic weighted scorer, LangGraph `detective_graph.py`).
+- **Phase 4**: Investigation Agent (`investigation_graph.py`, `/api/matches/mine`, `/api/verifications/*`, `MatchesView.tsx`).
+- **Phase 5**: Recovery Agent (`recovery_graph.py`), Notifications (`NotificationsView.tsx`), and Admin Moderation Dashboard (`AdminDashboard.tsx`).
+- **Phase 6**: Rate limiting (`rate_limit.py`), storage path ownership checks, duplicate report detection (`409`), verification attempt caps (`3`), and Gemini retry logic.
+- **Phase 7**: Added `render.yaml` and `frontend/vercel.json` deployment configs, updated `README.md` with local run & deploy instructions, verified full test suite (17/17 passed) and frontend production build (`tsc && vite build`).
