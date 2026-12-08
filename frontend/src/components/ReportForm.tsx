@@ -1,5 +1,5 @@
-import { useState, FormEvent } from "react";
-import { Upload, Lock } from "lucide-react";
+import { useEffect, useState, FormEvent } from "react";
+import { Upload, Lock, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import {
   createReport,
@@ -21,11 +21,16 @@ const CATEGORIES: { value: ReportCategory; label: string }[] = [
 
 interface Props {
   userId: string;
+  initialType?: ReportType;
   onCreated: (item: ReportItem) => void;
 }
 
-export function ReportForm({ userId, onCreated }: Props) {
-  const [reportType, setReportType] = useState<ReportType>("lost");
+export function ReportForm({
+  userId,
+  initialType = "lost",
+  onCreated,
+}: Props) {
+  const [reportType, setReportType] = useState<ReportType>(initialType);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<ReportCategory>("electronics");
   const [locationZone, setLocationZone] = useState("");
@@ -36,8 +41,23 @@ export function ReportForm({ userId, onCreated }: Props) {
   const [description, setDescription] = useState("");
   const [privateDetails, setPrivateDetails] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setReportType(initialType);
+  }, [initialType]);
+
+  useEffect(() => {
+    const urls = files.map((f) => URL.createObjectURL(f));
+    setPreviews(urls);
+    return () => urls.forEach((u) => URL.revokeObjectURL(u));
+  }, [files]);
+
+  function removeFile(idx: number) {
+    setFiles((prev) => prev.filter((_, i) => i !== idx));
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -80,23 +100,36 @@ export function ReportForm({ userId, onCreated }: Props) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-5 max-w-2xl"
+      className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 sm:p-8 space-y-5 max-w-2xl"
     >
-      <div className="flex gap-2 p-1 rounded-xl bg-zinc-950 border border-zinc-800 w-fit">
-        {(["lost", "found"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setReportType(t)}
-            className={`px-4 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wide transition ${
-              reportType === t
-                ? "bg-amber-500 text-zinc-950"
-                : "text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            {t === "lost" ? "I Lost Something" : "I Found Something"}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-zinc-100">
+            {reportType === "lost" ? "Report a Lost Item" : "Report a Found Item"}
+          </h2>
+          <p className="text-xs text-zinc-400">
+            Our Detective Agent will automatically analyze and search for matches.
+          </p>
+        </div>
+
+        <div className="flex gap-1.5 p-1 rounded-xl bg-zinc-950 border border-zinc-800">
+          {(["lost", "found"] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setReportType(t)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wide transition ${
+                reportType === t
+                  ? t === "lost"
+                    ? "bg-rose-500 text-zinc-950"
+                    : "bg-emerald-500 text-zinc-950"
+                  : "text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              {t === "lost" ? "Lost" : "Found"}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -189,10 +222,13 @@ export function ReportForm({ userId, onCreated }: Props) {
       </div>
 
       <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
-        <label className="flex items-center gap-1.5 text-xs font-medium text-amber-400 mb-1.5">
+        <label className="flex items-center gap-1.5 text-xs font-medium text-amber-400 mb-1">
           <Lock className="w-3.5 h-3.5" />
           Confidential Identifying Details (Never Shown Publicly)
         </label>
+        <p className="text-[11px] text-zinc-400 mb-2">
+          Used only by the Investigation Agent to verify the true owner.
+        </p>
         <textarea
           rows={2}
           value={privateDetails}
@@ -202,8 +238,8 @@ export function ReportForm({ userId, onCreated }: Props) {
         />
       </div>
 
-      <div>
-        <label className="block text-xs font-medium text-zinc-400 mb-1.5">
+      <div className="space-y-3">
+        <label className="block text-xs font-medium text-zinc-400">
           Photos (up to 3, max 5 MB each)
         </label>
         <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-700 bg-zinc-950/60 p-4 cursor-pointer hover:border-amber-500/50 transition">
@@ -223,6 +259,30 @@ export function ReportForm({ userId, onCreated }: Props) {
             }
           />
         </label>
+
+        {previews.length > 0 && (
+          <div className="flex flex-wrap gap-3">
+            {previews.map((src, idx) => (
+              <div
+                key={src}
+                className="relative w-20 h-20 rounded-lg overflow-hidden border border-zinc-800"
+              >
+                <img
+                  src={src}
+                  alt={`Preview ${idx + 1}`}
+                  className="w-full h-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeFile(idx)}
+                  className="absolute top-1 right-1 p-0.5 rounded-full bg-zinc-950/80 text-zinc-200 hover:text-white"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {error && (
@@ -241,4 +301,3 @@ export function ReportForm({ userId, onCreated }: Props) {
     </form>
   );
 }
-
