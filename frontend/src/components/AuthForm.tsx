@@ -8,6 +8,7 @@ import {
   Camera,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { Logo } from "./Logo";
 
 export function AuthForm() {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -50,17 +51,7 @@ export function AuthForm() {
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">
       {/* Top brand bar */}
       <header className="border-b border-zinc-800/80 px-6 h-16 flex items-center justify-between max-w-6xl w-full mx-auto">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <span className="font-semibold tracking-tight text-zinc-100 text-base">
-            Fin<span className="text-amber-400">Dora</span>
-            <span className="text-zinc-500 font-normal text-xs ml-2">
-              Lost &amp; Found Detective
-            </span>
-          </span>
-        </div>
+        <Logo showSubtitle />
         <span className="text-xs text-zinc-400 hidden sm:inline">
           AI-Powered Campus &amp; Event Recovery
         </span>

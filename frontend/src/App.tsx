@@ -33,6 +33,7 @@ import { ReportForm } from "./components/ReportForm";
 import { MatchesView } from "./components/MatchesView";
 import { NotificationsView } from "./components/NotificationsView";
 import { AdminDashboard } from "./components/AdminDashboard";
+import { Logo } from "./components/Logo";
 
 type Tab = "home" | "mine" | "matches" | "browse" | "alerts" | "admin" | "new";
 
@@ -183,9 +184,9 @@ export default function App() {
           <div className="flex items-center gap-5 overflow-x-auto">
             <button
               onClick={() => setTab("home")}
-              className="font-semibold tracking-tight text-zinc-100 shrink-0"
+              className="shrink-0"
             >
-              Fin<span className="text-amber-400">Dora</span>
+              <Logo size="sm" />
             </button>
             <nav className="flex items-center gap-1">
               {[
