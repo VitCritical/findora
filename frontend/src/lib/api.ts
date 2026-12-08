@@ -226,6 +226,16 @@ export async function fetchMe(): Promise<UserProfile> {
   return res.json();
 }
 
+export async function updateMe(fullName: string): Promise<UserProfile> {
+  const res = await fetch(`${API_BASE}/api/auth/me`, {
+    method: "PATCH",
+    headers: await authHeaders(),
+    body: JSON.stringify({ full_name: fullName }),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
 export async function fetchNotifications(): Promise<NotificationItem[]> {
   const res = await fetch(`${API_BASE}/api/notifications`, {
     headers: await authHeaders(),

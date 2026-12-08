@@ -63,3 +63,37 @@ def test_auth_me_promotes_allowlisted_admin() -> None:
     }
     mock_supabase.table.return_value.update.assert_called_once_with({"role": "admin"})
 
+
+def test_update_profile_updates_name_only() -> None:
+    from app.core.auth import AuthenticatedUser, get_current_user
+
+    app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
+        id="user-123",
+        email="student@campus.edu",
+        full_name="Old Name",
+        role="user",
+    )
+    mock_supabase = MagicMock()
+    try:
+        with patch("app.main.get_supabase_admin", return_value=mock_supabase):
+            res = client.patch(
+                "/api/auth/me",
+                json={
+                    "full_name": "New Name",
+                    "email": "hacked@evil.com",
+                    "role": "admin",
+                },
+            )
+        assert res.status_code == 200
+        assert res.json() == {
+            "id": "user-123",
+            "email": "student@campus.edu",
+            "full_name": "New Name",
+            "role": "user",
+        }
+        mock_supabase.table.return_value.update.assert_called_once_with(
+            {"full_name": "New Name"}
+        )
+    finally:
+        app.dependency_overrides.clear()
+

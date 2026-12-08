@@ -1,5 +1,6 @@
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
 from app.api.admin import router as admin_router
 from app.api.matches import router as matches_router
@@ -8,6 +9,7 @@ from app.api.reports import router as reports_router
 from app.api.verifications import router as verifications_router
 from app.core.auth import AuthenticatedUser, get_current_user
 from app.core.config import get_settings
+from app.core.supabase_client import get_supabase_admin
 
 settings = get_settings()
 
@@ -42,10 +44,33 @@ def health_check() -> dict[str, str]:
     }
 
 
+class UpdateProfileRequest(BaseModel):
+    full_name: str = Field(..., min_length=1, max_length=100)
+
+
 @app.get("/api/auth/me", response_model=AuthenticatedUser, tags=["auth"])
 def read_current_user(
     current_user: AuthenticatedUser = Depends(get_current_user),
 ) -> AuthenticatedUser:
     """Return the authenticated user's profile and resolved role."""
     return current_user
+
+
+@app.patch("/api/auth/me", response_model=AuthenticatedUser, tags=["auth"])
+def update_current_user(
+    payload: UpdateProfileRequest,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+) -> AuthenticatedUser:
+    """Update the authenticated user's mutable profile info (full_name only; email/role immutable)."""
+    clean_name = payload.full_name.strip()
+    supabase = get_supabase_admin()
+    supabase.table("profiles").update({"full_name": clean_name}).eq(
+        "id", current_user.id
+    ).execute()
+    return AuthenticatedUser(
+        id=current_user.id,
+        email=current_user.email,
+        full_name=clean_name,
+        role=current_user.role,
+    )
 

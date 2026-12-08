@@ -14,6 +14,7 @@ import {
   Clock,
   ArrowRight,
   Tag,
+  User,
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import {
@@ -34,8 +35,9 @@ import { MatchesView } from "./components/MatchesView";
 import { NotificationsView } from "./components/NotificationsView";
 import { AdminDashboard } from "./components/AdminDashboard";
 import { Logo } from "./components/Logo";
+import { ProfileView } from "./components/ProfileView";
 
-type Tab = "home" | "mine" | "matches" | "browse" | "alerts" | "admin" | "new";
+type Tab = "home" | "mine" | "matches" | "browse" | "alerts" | "admin" | "profile" | "new";
 
 const STATUS_STYLES: Record<string, string> = {
   open: "bg-zinc-800 text-zinc-300",
@@ -255,6 +257,18 @@ export default function App() {
               Report Item
             </button>
             <button
+              onClick={() => setTab("profile")}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
+                tab === "profile"
+                  ? "bg-zinc-800 text-zinc-100"
+                  : "text-zinc-400 hover:text-zinc-200"
+              }`}
+              title="Profile & Settings"
+            >
+              <User className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Profile</span>
+            </button>
+            <button
               onClick={() => supabase.auth.signOut()}
               className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200"
             >
@@ -395,6 +409,9 @@ export default function App() {
         {tab === "matches" && <MatchesView />}
         {tab === "alerts" && <NotificationsView onCountChange={setUnreadCount} />}
         {tab === "admin" && <AdminDashboard />}
+        {tab === "profile" && profile && (
+          <ProfileView profile={profile} onUpdated={setProfile} />
+        )}
 
         {tab === "mine" &&
           (loading ? (
