@@ -42,3 +42,4 @@ export function Logo({ showSubtitle = false, size = "md" }: LogoProps) {
     </div>
   );
 }
+
