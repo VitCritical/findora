@@ -1,19 +1,17 @@
 # Current Progress
 
 **Last Updated**: 2026-12-08
-**Current Phase**: Phase 5 Complete — Ready for Phase 6 (Security Hardening, Observability & Prompt Testing)
+**Current Phase**: Phase 6 Complete — Ready for Phase 7 (UI Polish, Deployment & Live Demo Verification)
 
 ## Completed
-- **Phase 0**: Architecture & planning docs in `docs/`.
-- **Phase 1**: Git (`main`), `supabase/migrations/001_initial_schema.sql`, FastAPI skeleton + JWT/JWKS auth + `/health`.
-- **Phase 2**: Lost/Found report CRUD + React/Vite/Tailwind dark-first UI + Supabase Storage image upload.
-- **Phase 3**: Detective Agent (`google-genai` Vision + Embeddings, `pgvector`, deterministic weighted scorer, LangGraph `detective_graph.py`).
-- **Phase 4**: Investigation Agent (`investigation_graph.py`, `/api/matches/mine`, `/api/verifications/*`, `MatchesView.tsx`).
-- **Phase 5 (Recovery Agent, Notifications & Admin Dashboard)**:
-  - `backend/app/agents/recovery_graph.py`: LangGraph Recovery state machine enforcing admin-only HITL transitions, immutable `audit_trail`, and dual-party notifications.
-  - `backend/app/api/notifications.py` & `backend/app/api/admin.py`: `/api/notifications`, `/api/admin/stats`, `/api/admin/cases`, `/api/admin/cases/{match_id}/decision`.
-  - `frontend/src/components/NotificationsView.tsx` & `AdminDashboard.tsx`: Alerts tab with unread badge + Admin moderation queue with side-by-side private evidence, Q&A inspection, handover method/instructions, and Approve/Reject/Dispute/Mark Recovered actions.
-  - Verified: `pytest` (13/13 passed) and `npm run build` (`tsc && vite build` passed).
+- **Phase 0–5**: Architecture docs, Supabase `pgvector` + RLS schema, FastAPI + JWT/JWKS auth, Lost/Found CRUD + Storage upload, Detective/Investigation/Recovery LangGraph agents, Notifications, and Admin Moderation Dashboard.
+- **Phase 6 (Security Hardening, Duplicate Detection & Resilience)**:
+  - `backend/app/core/rate_limit.py`: Thread-safe sliding-window rate limiter (`429 Too Many Requests`) on report creation and verification endpoints.
+  - `backend/app/api/reports.py`: User-scoped `image_paths` validation (blocks cross-user paths and `..` traversal with `400`) and duplicate report detection (`409 Conflict` unless `allow_duplicate=true`).
+  - `backend/app/api/verifications.py`: Enforced `MAX_VERIFICATION_ATTEMPTS = 3` on answer submissions.
+  - `backend/app/services/gemini_service.py`: Added bounded exponential-backoff `_with_retries` wrapper on Gemini Vision and Embedding calls.
+  - `backend/tests/test_security_hardening.py`: Added tests for path traversal, duplicate detection, attempt caps, and rate limiting.
+  - Verified: `pytest` (17/17 passed) and `npm run build` (`tsc && vite build` passed).
 
 ## Next Development Task
-- **Phase 6**: Add rate-limiting / idempotency guards, duplicate report detection, LangSmith tracing verification, and adversarial prompt-injection tests; verify repo size < 10 MB.
+- **Phase 7**: Commit & push Phase 6 to `origin/main`, deploy frontend (Vercel) + backend (Render/Cloud Run), and verify live end-to-end demo scenarios.

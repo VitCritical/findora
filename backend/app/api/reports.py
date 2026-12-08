@@ -2,6 +2,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, s
 
 from app.agents.detective_graph import run_detective_workflow
 from app.core.auth import AuthenticatedUser, get_current_user
+from app.core.rate_limit import report_rate_limiter
 from app.core.supabase_client import get_supabase_admin
 from app.schemas.reports import (
     ReportCategory,
@@ -22,14 +23,63 @@ def _fk_col_for(report_type: ReportType) -> str:
     return "lost_report_id" if report_type == "lost" else "found_report_id"
 
 
+def _validate_image_paths(user_id: str, image_paths: list[str]) -> None:
+    """Ensure uploaded storage paths belong to the authenticated user and contain no traversal."""
+    expected_prefix = f"{user_id}/"
+    for path in image_paths:
+        if ".." in path or not path.startswith(expected_prefix):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid image storage path.",
+            )
+
+
+def _check_duplicate_report(
+    supabase,
+    table: str,
+    user_id: str,
+    title: str,
+    category: str,
+) -> None:
+    """Warn/reject if the user already has an active report with the same title & category."""
+    res = (
+        supabase.table(table)
+        .select("id, title")
+        .eq("user_id", user_id)
+        .eq("category", category)
+        .in_("status", ["open", "matched", "in_verification"])
+        .execute()
+    )
+    rows = res.data if isinstance(res.data, list) else []
+    normalized_title = title.strip().lower()
+    for row in rows:
+        if isinstance(row, dict) and (row.get("title") or "").strip().lower() == normalized_title:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    "Duplicate report detected: you already have an active report "
+                    "with this title and category. Pass allow_duplicate=true to submit anyway."
+                ),
+            )
+
+
 def _create_report(
     report_type: ReportType,
     payload: ReportCreateRequest,
     current_user: AuthenticatedUser,
+    allow_duplicate: bool = False,
 ) -> ReportOwnerResponse:
+    report_rate_limiter.check(f"report:{current_user.id}")
+    _validate_image_paths(current_user.id, payload.image_paths)
+
     supabase = get_supabase_admin()
     table = _table_for(report_type)
     fk_col = _fk_col_for(report_type)
+
+    if not allow_duplicate:
+        _check_duplicate_report(
+            supabase, table, current_user.id, payload.title, payload.category
+        )
 
     insert_data = {
         "user_id": current_user.id,
@@ -86,9 +136,10 @@ def _create_report(
 def create_lost_report(
     payload: ReportCreateRequest,
     background_tasks: BackgroundTasks,
+    allow_duplicate: bool = Query(default=False),
     current_user: AuthenticatedUser = Depends(get_current_user),
 ) -> ReportOwnerResponse:
-    created = _create_report("lost", payload, current_user)
+    created = _create_report("lost", payload, current_user, allow_duplicate=allow_duplicate)
     background_tasks.add_task(run_detective_workflow, created.id, "lost")
     return created
 
@@ -101,9 +152,10 @@ def create_lost_report(
 def create_found_report(
     payload: ReportCreateRequest,
     background_tasks: BackgroundTasks,
+    allow_duplicate: bool = Query(default=False),
     current_user: AuthenticatedUser = Depends(get_current_user),
 ) -> ReportOwnerResponse:
-    created = _create_report("found", payload, current_user)
+    created = _create_report("found", payload, current_user, allow_duplicate=allow_duplicate)
     background_tasks.add_task(run_detective_workflow, created.id, "found")
     return created
 

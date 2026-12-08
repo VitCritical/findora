@@ -1,5 +1,7 @@
 import io
+import time
 from functools import lru_cache
+from typing import Callable, TypeVar
 
 from google import genai
 from google.genai import types
@@ -16,6 +18,22 @@ from app.schemas.agents import (
 VISION_MODEL = "gemini-2.5-flash"
 EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIM = 768
+
+T = TypeVar("T")
+
+
+def _with_retries(fn: Callable[[], T], max_retries: int = 3, base_delay: float = 0.5) -> T:
+    """Execute a Gemini API call with bounded exponential backoff."""
+    last_exc: Exception | None = None
+    for attempt in range(max_retries):
+        try:
+            return fn()
+        except Exception as exc:
+            last_exc = exc
+            if attempt < max_retries - 1:
+                time.sleep(base_delay * (2**attempt))
+    assert last_exc is not None
+    raise last_exc
 
 
 @lru_cache
@@ -88,14 +106,16 @@ def extract_item_attributes(
         clean_bytes, mime = strip_exif_and_prepare_image(raw_bytes)
         contents.append(types.Part.from_bytes(data=clean_bytes, mime_type=mime))
 
-    response = client.models.generate_content(
-        model=VISION_MODEL,
-        contents=contents,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=ExtractedAttributes,
-            temperature=0.1,
-        ),
+    response = _with_retries(
+        lambda: client.models.generate_content(
+            model=VISION_MODEL,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=ExtractedAttributes,
+                temperature=0.1,
+            ),
+        )
     )
     return ExtractedAttributes.model_validate_json(response.text)
 
@@ -103,10 +123,12 @@ def extract_item_attributes(
 def generate_embedding(text: str) -> list[float]:
     """Generate a 768-dimensional embedding vector via Gemini Embeddings."""
     client = get_genai_client()
-    response = client.models.embed_content(
-        model=EMBEDDING_MODEL,
-        contents=text,
-        config=types.EmbedContentConfig(output_dimensionality=EMBEDDING_DIM),
+    response = _with_retries(
+        lambda: client.models.embed_content(
+            model=EMBEDDING_MODEL,
+            contents=text,
+            config=types.EmbedContentConfig(output_dimensionality=EMBEDDING_DIM),
+        )
     )
     return list(response.embeddings[0].values)
 

@@ -3,7 +3,10 @@ from pydantic import BaseModel, Field
 
 from app.agents.investigation_graph import run_investigation_workflow
 from app.core.auth import AuthenticatedUser, get_current_user
+from app.core.rate_limit import verification_rate_limiter
 from app.core.supabase_client import get_supabase_admin
+
+MAX_VERIFICATION_ATTEMPTS = 3
 
 router = APIRouter(prefix="/api/verifications", tags=["verifications"])
 
@@ -27,6 +30,7 @@ def start_verification(
     current_user: AuthenticatedUser = Depends(get_current_user),
 ) -> dict:
     """Start or resume an ownership verification session for a lost-report owner."""
+    verification_rate_limiter.check(f"start:{current_user.id}")
     supabase = get_supabase_admin()
 
     match_res = (
@@ -101,6 +105,7 @@ def submit_verification_answers(
     current_user: AuthenticatedUser = Depends(get_current_user),
 ) -> dict:
     """Submit claimant answers and run the Investigation Agent evaluation."""
+    verification_rate_limiter.check(f"submit:{current_user.id}")
     supabase = get_supabase_admin()
     sess_res = (
         supabase.table("verification_sessions")
@@ -118,6 +123,16 @@ def submit_verification_answers(
         raise HTTPException(status_code=403, detail="Not authorized for this session.")
     if sess["status"] in ("admin_approved", "admin_rejected"):
         raise HTTPException(status_code=400, detail="Session is already finalized.")
+    attempt_count = int(sess.get("attempt_count") or 1)
+    if attempt_count > MAX_VERIFICATION_ATTEMPTS:
+        raise HTTPException(
+            status_code=400,
+            detail="Maximum verification attempts reached. Case is awaiting admin review.",
+        )
+
+    supabase.table("verification_sessions").update(
+        {"attempt_count": attempt_count + 1}
+    ).eq("id", session_id).execute()
 
     result = run_investigation_workflow(
         mode="evaluate_answers",
