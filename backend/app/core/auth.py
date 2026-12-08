@@ -1,4 +1,5 @@
 from functools import lru_cache
+import logging
 from typing import Literal
 
 import jwt
@@ -10,6 +11,7 @@ from pydantic import BaseModel
 from app.core.config import get_settings
 from app.core.supabase_client import get_supabase_admin
 
+logger = logging.getLogger(__name__)
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
@@ -43,14 +45,12 @@ def decode_supabase_jwt(token: str) -> dict:
     try:
         if alg == "HS256":
             if not settings.supabase_jwt_secret:
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail="SUPABASE_JWT_SECRET is not configured for HS256 tokens.",
-                )
+                raise jwt.InvalidTokenError("SUPABASE_JWT_SECRET not configured")
             return jwt.decode(
                 token,
                 settings.supabase_jwt_secret,
                 algorithms=["HS256"],
+                leeway=10,
                 options=decode_options,
             )
 
@@ -66,6 +66,7 @@ def decode_supabase_jwt(token: str) -> dict:
             token,
             signing_key.key,
             algorithms=[alg],
+            leeway=10,
             options=decode_options,
         )
     except jwt.ExpiredSignatureError as exc:
@@ -74,6 +75,20 @@ def decode_supabase_jwt(token: str) -> dict:
             detail="Authentication token has expired.",
         ) from exc
     except jwt.PyJWTError as exc:
+        logger.warning("Local JWT decode failed (alg=%s): %s", alg, exc)
+        # Fallback: verify token directly with Supabase Auth API (handles legacy HS256 or custom keys)
+        if settings.supabase_url and settings.supabase_service_role_key:
+            try:
+                user_resp = get_supabase_admin().auth.get_user(token)
+                if user_resp and user_resp.user:
+                    return {
+                        "sub": user_resp.user.id,
+                        "email": user_resp.user.email or "",
+                        "user_metadata": user_resp.user.user_metadata or {},
+                    }
+            except Exception as sb_exc:
+                logger.warning("Supabase auth.get_user fallback failed: %s", sb_exc)
+
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate authentication credentials.",
