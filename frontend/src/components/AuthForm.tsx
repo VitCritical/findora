@@ -54,8 +54,11 @@ export function AuthForm() {
           <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <span className="font-semibold tracking-tight text-zinc-100">
-            Lost &amp; Found <span className="text-amber-400">Detective</span>
+          <span className="font-semibold tracking-tight text-zinc-100 text-base">
+            Fin<span className="text-amber-400">Dora</span>
+            <span className="text-zinc-500 font-normal text-xs ml-2">
+              Lost &amp; Found Detective
+            </span>
           </span>
         </div>
         <span className="text-xs text-zinc-400 hidden sm:inline">
@@ -73,7 +76,7 @@ export function AuthForm() {
               Multi-Agent Investigation Platform
             </span>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-zinc-100 leading-tight">
-              Reuniting lost belongings with{" "}
+              Fin<span className="text-amber-400">Dora</span> reunites lost belongings with{" "}
               <span className="text-amber-400">AI-verified</span> certainty.
             </h1>
             <p className="text-sm sm:text-base text-zinc-400 max-w-xl leading-relaxed">

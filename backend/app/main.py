@@ -12,9 +12,9 @@ from app.core.config import get_settings
 settings = get_settings()
 
 app = FastAPI(
-    title="The Lost & Found Detective API",
+    title="FinDora — The Lost & Found Detective API",
     version="0.1.0",
-    description="Multi-agent AI investigation backend for Lost & Found matching and verification.",
+    description="Multi-agent AI investigation backend for FinDora Lost & Found matching and verification.",
 )
 
 app.add_middleware(

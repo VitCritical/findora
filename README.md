@@ -1,4 +1,4 @@
-# The Lost & Found Detective
+# FinDora — The Lost & Found Detective
 
 An AI-powered, multi-agent Lost & Found investigation platform built for the **PromptWars Hackathon**.
 

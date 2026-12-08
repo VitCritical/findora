@@ -185,7 +185,7 @@ export default function App() {
               onClick={() => setTab("home")}
               className="font-semibold tracking-tight text-zinc-100 shrink-0"
             >
-              Lost &amp; Found <span className="text-amber-400">Detective</span>
+              Fin<span className="text-amber-400">Dora</span>
             </button>
             <nav className="flex items-center gap-1">
               {[
