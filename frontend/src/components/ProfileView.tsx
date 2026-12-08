@@ -180,3 +180,4 @@ export function ProfileView({ profile, onUpdated }: Props) {
     </div>
   );
 }
+
